@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://dpd4oltjlbbiu"]
+
+[ext_resource type="Texture2D" uid="uid://bnhs0j3jop4ma" path="res://assets/sprites/items/Checkpoints/Start/Start (Idle).png" id="1_2anj7"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g4v7s"]
+size = Vector2(34, 8)
+
+[node name="StartPlatform" type="StaticBody2D" unique_id=956586866]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1865161090]
+texture_filter = 1
+texture = ExtResource("1_2anj7")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=113960991]
+position = Vector2(11, 28)
+shape = SubResource("RectangleShape2D_g4v7s")

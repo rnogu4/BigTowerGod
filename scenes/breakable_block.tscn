@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://jrnqy714bt5m"]
+
+[ext_resource type="Texture2D" uid="uid://d0nl0l1xpypsj" path="res://assets/sprites/items/Boxes/Box1/Idle.png" id="1_2hko0"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g4v7s"]
+size = Vector2(16, 16)
+
+[node name="BreakableBlock" type="Area2D" unique_id=1951678166]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1161032399]
+texture_filter = 1
+position = Vector2(-4.0233135e-07, 0)
+scale = Vector2(0.78571427, 0.7916667)
+texture = ExtResource("1_2hko0")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=223265409]
+shape = SubResource("RectangleShape2D_g4v7s")
