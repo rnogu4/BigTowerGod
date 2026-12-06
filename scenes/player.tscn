@@ -2,11 +2,14 @@
 
 [ext_resource type="Texture2D" uid="uid://sduxnw6lb8g8" path="res://assets/sprites/characters/Pink Man/Idle (32x32).png" id="1_3vyb7"]
 [ext_resource type="Texture2D" uid="uid://bxtn6cvgjs1oj" path="res://assets/sprites/characters/Pink Man/Double Jump (32x32).png" id="1_fjrip"]
+[ext_resource type="Script" uid="uid://bd1rjyj7ccrcq" path="res://scripts/player.gd" id="1_smehm"]
 [ext_resource type="Texture2D" uid="uid://njippx1oleol" path="res://assets/sprites/characters/Pink Man/Run (32x32).png" id="2_g2els"]
 [ext_resource type="Texture2D" uid="uid://b8yquqt378l07" path="res://assets/sprites/characters/Pink Man/Fall (32x32).png" id="2_smehm"]
 [ext_resource type="Texture2D" uid="uid://w3droq7ip2mk" path="res://assets/sprites/characters/Pink Man/Hit (32x32).png" id="3_ur7pv"]
 [ext_resource type="Texture2D" uid="uid://skix45dv4vht" path="res://assets/sprites/characters/Pink Man/Jump (32x32).png" id="5_y4r1p"]
 [ext_resource type="Texture2D" uid="uid://cj7baagykkawb" path="res://assets/sprites/characters/Pink Man/Wall Jump (32x32).png" id="7_d2wvv"]
+[ext_resource type="AudioStream" uid="uid://bwqmdif24kyrn" path="res://assets/sfx/plat_death_01.wav" id="9_ur7pv"]
+[ext_resource type="AudioStream" uid="uid://yldeywdrt7gw" path="res://assets/sfx/plat_dash_start_01.wav" id="10_y4r1p"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_oprun"]
 atlas = ExtResource("1_fjrip")
@@ -235,7 +238,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_pf23h")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"hit",
 "speed": 12.0
 }, {
@@ -350,15 +353,26 @@ animations = [{
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fjrip"]
 size = Vector2(18, 29)
 
-[node name="CharacterBody2D" type="CharacterBody2D" unique_id=1669474559]
-collision_layer = 3
+[node name="Player" type="CharacterBody2D" unique_id=1669474559]
+collision_layer = 2
 collision_mask = 3
+script = ExtResource("1_smehm")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=178685157]
 texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_g4v7s")
-animation = &"doublejump"
+animation = &"hit"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=781221916]
 position = Vector2(0, 1.5)
 shape = SubResource("RectangleShape2D_fjrip")
+
+[node name="Camera" type="Camera2D" parent="." unique_id=1128159983]
+zoom = Vector2(3, 3)
+
+[node name="DeathSound" type="AudioStreamPlayer2D" parent="." unique_id=1897583561]
+stream = ExtResource("9_ur7pv")
+
+[node name="DashSound" type="AudioStreamPlayer2D" parent="." unique_id=1971644130]
+stream = ExtResource("10_y4r1p")
+pitch_scale = 0.6
