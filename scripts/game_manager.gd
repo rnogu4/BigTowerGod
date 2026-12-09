@@ -41,6 +41,7 @@ func _ready() -> void:
 	add_child(pause_menu)
 	main_menu = MainMenu.new()
 	add_child(main_menu)
+	# comment out for main screen
 	if not MainMenu.has_started:
 		main_menu.open()
 	call_deferred("spawn_all_thwomps")

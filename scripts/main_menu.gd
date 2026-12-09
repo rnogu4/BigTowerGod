@@ -13,6 +13,8 @@ signal started
 
 const GAME_TITLE := "Big Tower God"
 
+const INTRO_TEXT := "Hey! Welcome to the tower. It's a BIG tower. And you're trying to become the god of it. Reach the end and you'll have succeeded in your goal. I'm the current god of this tower and this is your challenge: try to be as fast as possible, with as little deaths as possible. Oh, I also left some fruit for you to collect along the way in case you get hungry. Bananas are easy pickings, but apples are a little harder to get to. I'll let you know how you did at the end of it all. Good luck!"
+
 # Label shown on the controls screen, and the input action it reads its key from.
 const CONTROLS := [
 	["Move Left", "key.left"],
@@ -26,6 +28,12 @@ const CONTROLS := [
 
 @export var dim_color := Color(0.15, 0.15, 0.15, 0.7)   # lower alpha = more see-through
 
+@export var intro_font_size := 24    # size of the intro text; lower it if your window is small
+@export var intro_width := 760.0      # max width of the intro text before it wraps
+
+var _intro_box: VBoxContainer
+var _intro_label: Label
+var _continue_button: Button
 var _main_box: VBoxContainer
 var _controls_box: VBoxContainer
 var _controls_grid: GridContainer
@@ -46,13 +54,21 @@ func open() -> void:
 	get_tree().paused = true
 	_show_main()
 
-func _on_start_pressed() -> void:
+# Start leads to the intro screen. The game itself only begins on Continue.
+func _show_intro() -> void:
+	_main_box.hide()
+	_intro_label.custom_minimum_size.x = minf(intro_width, get_viewport().get_visible_rect().size.x - 120.0)
+	_intro_box.show()
+	_continue_button.grab_focus()
+
+func _begin_game() -> void:
 	has_started = true
 	visible = false
 	get_tree().paused = false
 	started.emit()
 
 func _show_main() -> void:
+	_intro_box.hide()
 	_controls_box.hide()
 	_main_box.show()
 	_start_button.grab_focus()
@@ -90,10 +106,10 @@ func _build() -> void:
 	_main_box.add_child(spacer)
 
 	_start_button = _make_button("Start")
-	_start_button.pressed.connect(_on_start_pressed)
+	_start_button.pressed.connect(_show_intro)
 	_main_box.add_child(_start_button)
 
-	var settings_button := _make_button("Settings")
+	var settings_button := _make_button("Controls")
 	settings_button.pressed.connect(_show_controls)
 	_main_box.add_child(settings_button)
 
@@ -115,11 +131,29 @@ func _build() -> void:
 	_controls_grid.add_theme_constant_override("v_separation", 8)
 	_controls_box.add_child(_controls_grid)
 
-	_controls_box.add_child(_make_label("Dash in any of 8 directions by holding a direction.\nDash with no direction to phase.\nYou may dash through certain hazards.", 18))
+	_controls_box.add_child(_make_label("Dash in any of 8 directions by holding a direction.\nDash with no direction to phase through hazards.", 18))
 
 	_back_button = _make_button("Back")
 	_back_button.pressed.connect(_show_main)
 	_controls_box.add_child(_back_button)
+
+	# Intro screen (hidden until Start is pressed).
+	_intro_box = VBoxContainer.new()
+	_intro_box.add_theme_constant_override("separation", 28)
+	_intro_box.hide()
+	center.add_child(_intro_box)
+
+	_intro_label = Label.new()
+	_intro_label.text = INTRO_TEXT
+	_intro_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_intro_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_intro_label.add_theme_font_size_override("font_size", intro_font_size)
+	_intro_box.add_child(_intro_label)
+
+	_continue_button = _make_button("Continue")
+	_continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_continue_button.pressed.connect(_begin_game)
+	_intro_box.add_child(_continue_button)
 
 func _populate_controls() -> void:
 	for child in _controls_grid.get_children():

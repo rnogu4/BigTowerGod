@@ -31,6 +31,7 @@ var respawn_grace := 0.0
 
 var score = 0
 var death_count = 0
+var run_time := 0.0
 var won := false
 
 var facing := 1
@@ -69,6 +70,8 @@ func set_checkpoint(checkpoint: Node) -> bool:
 	return true
 
 func _physics_process(delta: float) -> void:
+	if not won:
+		run_time += delta
 	if (can_move):
 		respawn_grace = max(respawn_grace - delta, 0.0)
 		wall_jump_lock = max(wall_jump_lock - delta, 0.0)
@@ -263,4 +266,4 @@ func win():
 	sprite.play("idle")
 	var screen := WinScreen.new()
 	get_tree().current_scene.add_child(screen)
-	screen.show_results(death_count, score)
+	screen.show_results(death_count, score, run_time)

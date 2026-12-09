@@ -9,16 +9,19 @@ extends CanvasLayer
 @export var fade_time := 0.4
 
 var _root: Control
+var _time_label: Label
 var _deaths_label: Label
 var _points_label: Label
 var _restart_button: Button
 
 func _ready() -> void:
+	add_to_group("win_screen")                   # lets the pause menu know not to open over this
 	layer = 100                                  # draw above everything else
 	process_mode = Node.PROCESS_MODE_ALWAYS      # keep working while the game is paused
 	_build()
 
-func show_results(deaths: int, points: int) -> void:
+func show_results(deaths: int, points: int, time_seconds := 0.0) -> void:
+	_time_label.text = "Time: %s" % _format_time(time_seconds)
 	_deaths_label.text = "Deaths: %d" % deaths
 	_points_label.text = "Points: %d" % points
 	get_tree().paused = true                     # freeze thwomps, spikes, etc. behind the overlay
@@ -47,6 +50,8 @@ func _build() -> void:
 	center.add_child(box)
 
 	box.add_child(_make_label("YOU WIN!", 64))
+	_time_label = _make_label("", 28)
+	box.add_child(_time_label)
 	_deaths_label = _make_label("", 28)
 	box.add_child(_deaths_label)
 	_points_label = _make_label("", 28)
@@ -59,6 +64,12 @@ func _build() -> void:
 	var quit_button := _make_button("Quit")
 	quit_button.pressed.connect(func(): get_tree().quit())
 	box.add_child(quit_button)
+
+# Formats seconds as m:ss.hh, e.g. 3:07.42
+func _format_time(seconds: float) -> String:
+	var minutes := int(seconds) / 60
+	var secs := fmod(seconds, 60.0)
+	return "%d:%05.2f" % [minutes, secs]
 
 func _make_label(text: String, font_size: int) -> Label:
 	var label := Label.new()
@@ -76,4 +87,4 @@ func _make_button(text: String) -> Button:
 
 func _on_restart_pressed() -> void:
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
