@@ -82,7 +82,7 @@ func _play_hit_animation(side: int) -> void:
 	if axis == Axis.HORIZONTAL:
 		anim = "_righthit" if side == 1 else "_lefthit"
 	else:
-		anim = "_downhit" if side == 1 else "_uphit"
+		anim = "_bottomhit" if side == 1 else "_tophit"
 	if sprite.sprite_frames and sprite.sprite_frames.has_animation(anim):
 		sprite.play(anim)
 

@@ -5,6 +5,9 @@ const SPIKE_SCENE: PackedScene = preload("res://scenes/spike.tscn")
 const CHECKPOINT_SCENE: PackedScene = preload("res://scenes/checkpoint.tscn")
 @onready var game_music: AudioStreamPlayer2D = $"../Player/GameMusic"
 
+var pause_menu: PauseMenu
+var main_menu: MainMenu
+
 # Hardcoded thwomp spawns. Only "pos" is required; the other keys are optional
 # and fall back to the defaults in spike_thwomp.gd.
 #   pos    - global position of the thwomp's center (its origin)
@@ -22,16 +25,24 @@ const THWOMP_SPAWNS := [
 	{"pos": Vector2(424, 248), "dir": Vector2.RIGHT, "speed": 160, "pause": 0.55},
 	{"pos": Vector2(616, 328), "dir": Vector2.LEFT, "speed": 170, "pause": 0.8},
 	# Vertical examples (x is the lane it travels along, y is where it starts in that lane):
-	{"pos": Vector2(232, -937), "dir": Vector2.DOWN, "speed": 180, "pause": 0.7},
-	{"pos": Vector2(312, -696), "dir": Vector2.UP, "speed": 200, "pause": 0.6},
-	{"pos": Vector2(392, -937), "dir": Vector2.DOWN, "speed": 160, "pause": 0.65},
-	{"pos": Vector2(472, -696), "dir": Vector2.UP, "speed": 170, "pause": 0.4},
-	{"pos": Vector2(552, -937), "dir": Vector2.DOWN, "speed": 190, "pause": 1},
+	{"pos": Vector2(232, -696), "dir": Vector2.UP, "speed": 180, "pause": 0.7},
+	{"pos": Vector2(312, -937), "dir": Vector2.DOWN, "speed": 200, "pause": 0.6},
+	{"pos": Vector2(392, -696), "dir": Vector2.UP, "speed": 160, "pause": 0.65},
+	{"pos": Vector2(472, -937), "dir": Vector2.DOWN, "speed": 170, "pause": 0.4},
+	{"pos": Vector2(552, -696), "dir": Vector2.UP, "speed": 190, "pause": 1},
+	{"pos": Vector2(743, -153), "dir": Vector2.DOWN, "speed": 170, "pause": 0.4},
 ]
 
 var spawned_thwomps: Array[Node] = []
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # so ESC still works while the game is paused
+	pause_menu = PauseMenu.new()
+	add_child(pause_menu)
+	main_menu = MainMenu.new()
+	add_child(main_menu)
+	if not MainMenu.has_started:
+		main_menu.open()
 	call_deferred("spawn_all_thwomps")
 
 func spawn_all_thwomps() -> void:
@@ -73,4 +84,7 @@ func clear_thwomps() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		get_tree().quit()
+		var blocked := main_menu.is_open() or not get_tree().get_nodes_in_group("win_screen").is_empty()
+		if not blocked:
+			pause_menu.toggle()
+		get_viewport().set_input_as_handled()

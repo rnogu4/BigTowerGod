@@ -1,0 +1,358 @@
+[gd_scene format=3 uid="uid://c7ga6js7keb16"]
+
+[ext_resource type="Texture2D" uid="uid://c1v8jial8j4o" path="res://assets/sprites/traps/Rock Head/Bottom Hit (42x42).png" id="2_2jasp"]
+[ext_resource type="Texture2D" uid="uid://dash0ir53jjt8" path="res://assets/sprites/traps/Rock Head/Left Hit (42x42).png" id="3_lmv04"]
+[ext_resource type="Texture2D" uid="uid://co25mv001d6id" path="res://assets/sprites/traps/Rock Head/Right Hit (42x42).png" id="4_1fu75"]
+[ext_resource type="Texture2D" uid="uid://d23kwsyljvegb" path="res://assets/sprites/traps/Rock Head/Top Hit (42x42).png" id="5_ybqko"]
+[ext_resource type="Texture2D" uid="uid://behix5a0gi58k" path="res://assets/sprites/traps/Rock Head/Blink (42x42).png" id="6_mlh0r"]
+[ext_resource type="Texture2D" uid="uid://crljil6ose1h0" path="res://assets/sprites/traps/Rock Head/Idle.png" id="7_qhdkr"]
+[ext_resource type="AudioStream" uid="uid://c1306p64vr1n2" path="res://assets/sfx/plat_spike_01.wav" id="8_bj6ga"]
+
+[sub_resource type="GDScript" id="GDScript_1ldyb"]
+script/source = "extends CharacterBody2D
+
+# side: -1 = hit the left wall (horizontal) or the ceiling (vertical)
+#        1 = hit the right wall (horizontal) or the floor (vertical)
+# Hook camera shake / sound here.
+signal hit_wall(side: int)
+
+enum Axis { HORIZONTAL, VERTICAL }
+
+@export var axis: Axis = Axis.VERTICAL   # which way this one patrols
+@export var speed := 180.0
+@export var acceleration := 1400.0     # how fast it gets up to speed after a pause
+@export var pause_time := 0.5          # how long it rests after hitting a wall (player's reaction window)
+@export var start_moving_right := true # used when axis is HORIZONTAL
+@export var start_moving_down := true  # used when axis is VERTICAL
+
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var hurtbox: Area2D = $Hurtbox
+@onready var crash_sound: AudioStreamPlayer2D = $AudioStreamPlayer2D
+
+var direction := 1   # +1 = right/down, -1 = left/up
+var waiting := false
+
+func _ready() -> void:
+	blink()
+
+	motion_mode = MOTION_MODE_FLOATING  # no floor/ceiling logic, every collision is a plain hit
+	if axis == Axis.HORIZONTAL:
+		direction = 1 if start_moving_right else -1
+	else:
+		direction = 1 if start_moving_down else -1
+
+func _physics_process(delta: float) -> void:
+	_damage_overlapping_bodies()
+
+	if waiting:
+		return
+
+	if axis == Axis.HORIZONTAL:
+		velocity.x = move_toward(velocity.x, direction * speed, acceleration * delta)
+		velocity.y = 0.0
+	else:
+		velocity.y = move_toward(velocity.y, direction * speed, acceleration * delta)
+		velocity.x = 0.0
+
+	var hit := _move_and_push(velocity * delta)
+	if hit == null:
+		return
+
+	var normal := hit.get_normal()
+	# Normal points away from the surface we hit.
+	if axis == Axis.HORIZONTAL and absf(normal.x) > 0.5:
+		# Left-pointing normal means we hit the right wall.
+		_on_hit_wall(1 if normal.x < 0.0 else -1)
+	elif axis == Axis.VERTICAL and absf(normal.y) > 0.5:
+		# Up-pointing normal means we hit the floor.
+		_on_hit_wall(1 if normal.y < 0.0 else -1)
+
+# Moves the thwomp, shoving any body in the way ahead of it first. The thwomp only
+# advances as far as that body actually got pushed, so the two never overlap.
+# Returns the tile/wall collision that stopped us, or null if nothing (or only a
+# pushed body) was in the way.
+func _move_and_push(motion: Vector2) -> KinematicCollision2D:
+	var allowed := motion
+
+	var probe := KinematicCollision2D.new()
+	if test_move(global_transform, motion, probe):
+		var body := probe.get_collider() as CharacterBody2D
+		if body and body.has_method(\"take_damage\"):
+			# Push the body by the part of our motion left after we touch it.
+			var shove := probe.get_remainder()
+			var blocked := body.move_and_collide(shove)
+			var moved := shove if blocked == null else blocked.get_travel()
+			allowed = probe.get_travel() + moved
+			# Something solid stopped the push, so the body is squeezed between it and us.
+			if blocked and blocked.get_collider() != self:
+				body.take_damage(global_position)  # the player ignores this during dash i-frames
+
+	var hit := move_and_collide(allowed)
+	# Pressing against a body we couldn't push further isn't a wall hit.
+	if hit and hit.get_collider() is CharacterBody2D:
+		return null
+	return hit
+
+# Kills anything that is inside the hurtbox AND touching a tile surface on our axis
+# (floor/ceiling for a vertical thwomp, walls for a horizontal one).
+func _damage_overlapping_bodies() -> void:
+	for body in hurtbox.get_overlapping_bodies():
+		if body is CharacterBody2D and body.has_method(\"take_damage\") and _touching_tile(body):
+			body.take_damage(global_position)
+
+# Checks the body's own contacts from its last move_and_slide(). The thwomp itself is
+# skipped, so standing on top of it doesn't count as being squeezed.
+func _touching_tile(body: CharacterBody2D) -> bool:
+	for i in body.get_slide_collision_count():
+		var contact := body.get_slide_collision(i)
+		if contact.get_collider() == self:
+			continue
+		var normal := contact.get_normal()
+		if axis == Axis.VERTICAL and absf(normal.y) > 0.5:
+			return true
+		if axis == Axis.HORIZONTAL and absf(normal.x) > 0.5:
+			return true
+	return false
+
+func _on_hit_wall(side: int) -> void:
+	waiting = true
+	velocity = Vector2.ZERO
+	hit_wall.emit(side)
+	_play_hit_animation(side)
+	crash_sound.play()
+	await get_tree().create_timer(pause_time).timeout
+
+	direction = -side  # head back the way we came
+	blink()
+	waiting = false
+
+# Horizontal uses _righthit / _lefthit. Vertical uses _bottomhit / _tophit.
+# If a vertical animation doesn't exist yet, it just stays on its current frame.
+func _play_hit_animation(side: int) -> void:
+	var anim := \"\"
+	if axis == Axis.HORIZONTAL:
+		anim = \"_righthit\" if side == 1 else \"_lefthit\"
+	else:
+		anim = \"_bottomhit\" if side == 1 else \"_tophit\"
+	if sprite.sprite_frames and sprite.sprite_frames.has_animation(anim):
+		sprite.play(anim)
+
+func blink():
+	sprite.play(\"idle\")
+	await get_tree().create_timer(3).timeout
+	sprite.play(\"blink\")
+	await get_tree().create_timer(1).timeout
+"
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uvd2w"]
+atlas = ExtResource("2_2jasp")
+region = Rect2(0, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bj6ga"]
+atlas = ExtResource("2_2jasp")
+region = Rect2(42, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ttvks"]
+atlas = ExtResource("2_2jasp")
+region = Rect2(84, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ftk3a"]
+atlas = ExtResource("2_2jasp")
+region = Rect2(126, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qwvs6"]
+atlas = ExtResource("3_lmv04")
+region = Rect2(0, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_e1uk7"]
+atlas = ExtResource("3_lmv04")
+region = Rect2(42, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qq51j"]
+atlas = ExtResource("3_lmv04")
+region = Rect2(84, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5dhuh"]
+atlas = ExtResource("3_lmv04")
+region = Rect2(126, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nh5me"]
+atlas = ExtResource("4_1fu75")
+region = Rect2(0, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ylrgg"]
+atlas = ExtResource("4_1fu75")
+region = Rect2(42, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_di21g"]
+atlas = ExtResource("4_1fu75")
+region = Rect2(84, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xloe3"]
+atlas = ExtResource("4_1fu75")
+region = Rect2(126, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mh78e"]
+atlas = ExtResource("5_ybqko")
+region = Rect2(0, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m2lpc"]
+atlas = ExtResource("5_ybqko")
+region = Rect2(42, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ppm11"]
+atlas = ExtResource("5_ybqko")
+region = Rect2(84, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_u3blk"]
+atlas = ExtResource("5_ybqko")
+region = Rect2(126, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s11ju"]
+atlas = ExtResource("6_mlh0r")
+region = Rect2(0, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3423u"]
+atlas = ExtResource("6_mlh0r")
+region = Rect2(42, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a7map"]
+atlas = ExtResource("6_mlh0r")
+region = Rect2(84, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ieasg"]
+atlas = ExtResource("6_mlh0r")
+region = Rect2(126, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_on3pb"]
+atlas = ExtResource("7_qhdkr")
+region = Rect2(0, 0, 42, 42)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_yd4c4"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uvd2w")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bj6ga")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ttvks")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ftk3a")
+}],
+"loop": 0,
+"name": &"_bottomhit",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qwvs6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_e1uk7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qq51j")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5dhuh")
+}],
+"loop": 0,
+"name": &"_lefthit",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nh5me")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ylrgg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_di21g")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xloe3")
+}],
+"loop": 0,
+"name": &"_righthit",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mh78e")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m2lpc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ppm11")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u3blk")
+}],
+"loop": 0,
+"name": &"_tophit",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s11ju")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3423u")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_a7map")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ieasg")
+}],
+"loop": 0,
+"name": &"blink",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_on3pb")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 12.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g4v7s"]
+size = Vector2(32, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_yf5fn"]
+size = Vector2(32, 42)
+
+[node name="RockThwomp" type="CharacterBody2D" unique_id=1654205780]
+z_index = 2
+collision_layer = 2
+script = SubResource("GDScript_1ldyb")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1020121566]
+texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_yd4c4")
+animation = &"idle"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=60864060]
+shape = SubResource("RectangleShape2D_g4v7s")
+
+[node name="Hurtbox" type="Area2D" parent="." unique_id=954962602]
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionShape2D" parent="Hurtbox" unique_id=2069090648]
+shape = SubResource("RectangleShape2D_yf5fn")
+
+[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="." unique_id=507380074]
+stream = ExtResource("8_bj6ga")
+volume_db = -2.0
+pitch_scale = 0.3
+max_distance = 250.0
+attenuation = 2.8284233

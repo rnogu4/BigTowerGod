@@ -8,7 +8,5 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _damage_overlapping_bodies(body) -> void:
 	for bodies in spikes.get_overlapping_bodies():
-			if "invincible" in bodies and bodies.invincible:
-				continue
-			if body.has_method("take_damage"):
-				body.take_damage(global_position)
+		if body.has_method("take_damage"):
+			body.take_damage(global_position)

@@ -26,6 +26,13 @@ const WAVE_MOMENTUM_TIME = 0.35   # how long that speed is preserved
 
 var wall_jump_lock := 0.0
 
+const RESPAWN_GRACE_TIME = 0.25
+var respawn_grace := 0.0
+
+var score = 0
+var death_count = 0
+var won := false
+
 var facing := 1
 var can_dash := true
 var dash_timer := 0.0
@@ -63,6 +70,7 @@ func set_checkpoint(checkpoint: Node) -> bool:
 
 func _physics_process(delta: float) -> void:
 	if (can_move):
+		respawn_grace = max(respawn_grace - delta, 0.0)
 		wall_jump_lock = max(wall_jump_lock - delta, 0.0)
 		wave_grace = max(wave_grace - delta, 0.0)
 		wave_momentum = max(wave_momentum - delta, 0.0)
@@ -180,16 +188,22 @@ func _physics_process(delta: float) -> void:
 
 # Called by hazards (like the spike block). Dash i-frames make the player immune.
 func take_damage(_from_position: Vector2 = Vector2.ZERO) -> void:
-	if invincible:
+	# Ignore hits while dashing, already dying, or after winning.
+	if invincible or not can_move or respawn_grace > 0.0:
 		return
 	can_move = false
-	if(!has_taken_dmg):
-		death_sound.play()
-		sprite.play("hit")
-		has_taken_dmg = true
+	death_count += 1
+	death_sound.play()
+	sprite.play("hit")
 	await get_tree().create_timer(0.5).timeout
 	_respawn()
 
+func increment_score(add):
+	score += add
+
+func reset_dash():
+	dash_cooldown = 0
+	can_dash = true
 
 # Sends the player back to the start and clears any dash / momentum state.
 func _respawn() -> void:
@@ -205,8 +219,11 @@ func _respawn() -> void:
 		flash_tween.kill()
 	sprite.modulate = Color.WHITE
 	global_position = spawn_position
+	move_and_slide()   # refreshes floor/slide contacts at the new spot, clearing stale ones
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	respawn_grace = RESPAWN_GRACE_TIME
 	can_move = true
-	has_taken_dmg = false
 
 # Stops the dash, removes i-frames and starts the cooldown.
 func _end_dash() -> void:
@@ -237,3 +254,13 @@ func _flash_white() -> void:
 	sprite.modulate = Color(5, 5, 5, 1)  # values above 1 push the sprite to pure white
 	flash_tween = create_tween()
 	flash_tween.tween_property(sprite, "modulate", Color.WHITE, DASH_TIME)
+
+func win():
+	if won:
+		return
+	won = true
+	can_move = false
+	sprite.play("idle")
+	var screen := WinScreen.new()
+	get_tree().current_scene.add_child(screen)
+	screen.show_results(death_count, score)

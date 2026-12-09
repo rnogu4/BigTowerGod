@@ -6,7 +6,7 @@
 [ext_resource type="AudioStream" uid="uid://b4c1ehbboqf0v" path="res://assets/sfx/block_break.wav" id="4_006s8"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_yf5fn"]
-size = Vector2(16, 17)
+size = Vector2(18, 18)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_g4v7s"]
 size = Vector2(16, 16)
@@ -60,7 +60,6 @@ script = ExtResource("1_a2xx3")
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=442326702]
-position = Vector2(0, -0.5)
 shape = SubResource("RectangleShape2D_yf5fn")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=223265409]

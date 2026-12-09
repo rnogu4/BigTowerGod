@@ -354,6 +354,7 @@ animations = [{
 size = Vector2(18, 29)
 
 [node name="Player" type="CharacterBody2D" unique_id=1669474559]
+z_index = -8
 collision_layer = 2
 collision_mask = 3
 script = ExtResource("1_smehm")
@@ -361,7 +362,7 @@ script = ExtResource("1_smehm")
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=178685157]
 texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_g4v7s")
-animation = &"hit"
+animation = &"idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=781221916]
 position = Vector2(0, 1.5)

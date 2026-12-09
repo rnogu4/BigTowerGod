@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://dsgwhp2kuun26"]
+
+[ext_resource type="Script" uid="uid://dd8a7kyclchu" path="res://scripts/sawblade.gd" id="1_3tlya"]
+[ext_resource type="Texture2D" uid="uid://bfalfqj4voec0" path="res://assets/sprites/traps/Saw/Off.png" id="1_jbc87"]
+[ext_resource type="Texture2D" uid="uid://bmkrws1gdbg16" path="res://assets/sprites/traps/Saw/On (38x38).png" id="2_3tlya"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fdl44"]
+atlas = ExtResource("1_jbc87")
+region = Rect2(0, 0, 38, 38)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gq47k"]
+atlas = ExtResource("2_3tlya")
+region = Rect2(0, 0, 38, 38)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b2fga"]
+atlas = ExtResource("2_3tlya")
+region = Rect2(38, 0, 38, 38)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t34h8"]
+atlas = ExtResource("2_3tlya")
+region = Rect2(76, 0, 38, 38)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ebgei"]
+atlas = ExtResource("2_3tlya")
+region = Rect2(114, 0, 38, 38)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_blxvn"]
+atlas = ExtResource("2_3tlya")
+region = Rect2(152, 0, 38, 38)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uu0wn"]
+atlas = ExtResource("2_3tlya")
+region = Rect2(190, 0, 38, 38)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r58yt"]
+atlas = ExtResource("2_3tlya")
+region = Rect2(228, 0, 38, 38)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nrdcl"]
+atlas = ExtResource("2_3tlya")
+region = Rect2(266, 0, 38, 38)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_g4v7s"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fdl44")
+}],
+"loop": 1,
+"name": &"off",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gq47k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b2fga")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t34h8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ebgei")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_blxvn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uu0wn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r58yt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nrdcl")
+}],
+"loop": 1,
+"name": &"on",
+"speed": 27.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_g4v7s"]
+radius = 19.026299
+
+[node name="Sawblade" type="Area2D" unique_id=37152935]
+z_index = -1
+collision_mask = 2
+script = ExtResource("1_3tlya")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=751433336]
+texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_g4v7s")
+animation = &"on"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=477248166]
+shape = SubResource("CircleShape2D_g4v7s")
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]
